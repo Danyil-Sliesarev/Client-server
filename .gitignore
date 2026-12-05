@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+runtime/
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+__pycache__/
