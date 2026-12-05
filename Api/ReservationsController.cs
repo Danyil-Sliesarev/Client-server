@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Booking.Api;
 
-[ApiController, Route("api/bookings")]
+[Microsoft.AspNetCore.Authorization.Authorize, ApiController, Route("api/bookings")]
 public sealed class ReservationsController(ReservationService service) : ControllerBase
 {
     [HttpGet]
@@ -38,3 +38,4 @@ public sealed class ReservationsController(ReservationService service) : Control
         return NoContent();
     }
 }
+

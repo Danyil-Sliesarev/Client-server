@@ -6,7 +6,7 @@ namespace Booking.Api;
 
 public sealed record NoticeView(int Id, int ReservationId, string Message, DateTime PublishedAt);
 
-[ApiController, Route("api/notices")]
+[Microsoft.AspNetCore.Authorization.Authorize, ApiController, Route("api/notices")]
 public sealed class NoticesController(BookingDb db) : ControllerBase
 {
     [HttpGet]
@@ -19,3 +19,4 @@ public sealed class NoticesController(BookingDb db) : ControllerBase
             .ToListAsync(ct);
     }
 }
+

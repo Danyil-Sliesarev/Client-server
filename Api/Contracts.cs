@@ -48,8 +48,10 @@ public sealed class DomainError(int status, string message) : Exception(message)
 
 public sealed record Actor(int Id, string Role)
 {
-    // The local stage 2 scaffold runs against a demo actor; stage 5 replaces this.
-    public static Actor From(System.Security.Claims.ClaimsPrincipal user) => new(1, "admin");
+    public static Actor From(System.Security.Claims.ClaimsPrincipal user) =>
+        new(int.Parse(user.FindFirst("sub")!.Value, System.Globalization.CultureInfo.InvariantCulture),
+            user.FindFirst("role")!.Value);
     public bool CanManage(int owner) => true;
 }
+
 

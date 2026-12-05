@@ -45,6 +45,9 @@ def server():
         env = os.environ | {
             "ASPNETCORE_ENVIRONMENT": "Development",
             "ASPNETCORE_URLS": base,
+            "Auth__SigningKey": base64.b64encode(os.urandom(48)).decode(),
+            "Bootstrap__AdminEmail": "admin@example.test",
+            "Bootstrap__AdminPassword": "testing-only-secret-password",
             "ConnectionStrings__Booking": f"Data Source={db}",
             "Storage__Path": str(Path(work) / "photos"),
             "Storage__AzureContainer": "",
@@ -78,32 +81,42 @@ def photo_form(content=PNG, mime="image/png"):
     return prefix + content + f"\r\n--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
 
 def exercise(base, db):
+    call(base,"GET","/api/bookings",401)
+    credentials = {"email":"admin@example.test","password":"testing-only-secret-password"}
+    session = call(base,"POST","/api/auth/login",200,credentials)
+    token = session["accessToken"]
     resource = {"name":"North room","type":"room","description":"Meeting room","hourlyPriceCents":1200}
-    bad = call(base,"POST","/api/resources",400,resource | {"hourlyPriceCents":-1})
+    bad = call(base,"POST","/api/resources",400,resource | {"hourlyPriceCents":-1},token=token)
     assert "errors" in bad
-    value = call(base,"POST","/api/resources",201,resource)
+    value = call(base,"POST","/api/resources",201,resource,token=token)
     resource_id = value["id"]
     route = f"/api/resources/{resource_id}"
     assert call(base,"GET","/api/resources?type=room&pageSize=1",200)["total"] == 1
-    assert call(base,"PUT",route,200,resource | {"name":"Updated room"})["name"] == "Updated room"
+    assert call(base,"PUT",route,200,resource | {"name":"Updated room"},token=token)["name"] == "Updated room"
     form,mime = photo_form()
-    call(base,"POST",route+"/photo",200,form,content=mime)
+    call(base,"POST",route+"/photo",200,form,token=token,content=mime)
     assert call(base,"GET",route+"/photo",200) == PNG
     assert "/api/bookings" in call(base,"GET","/swagger/v1/swagger.json",200)["paths"]
     start = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1)
     booking = {"resourceId":resource_id,"startsAt":start.isoformat(),"endsAt":(start+dt.timedelta(hours=1)).isoformat()}
-    reservation = call(base,"POST","/api/bookings",201,booking)
+    reservation = call(base,"POST","/api/bookings",201,booking,token=token)
     assert reservation["resource"]["id"] == resource_id
-    call(base,"POST","/api/bookings",409,booking)
+    call(base,"POST","/api/bookings",409,booking,token=token)
     booking_route = f"/api/bookings/{reservation['id']}"
-    call(base,"POST",booking_route+"/confirm",200)
+    call(base,"POST",booking_route+"/confirm",200,token=token)
     with contextlib.closing(sqlite3.connect(db)) as connection:
         assert connection.execute("SELECT Status FROM Reservations WHERE Id=?", (reservation["id"],)).fetchone() == ("confirmed",)
-    call(base,"DELETE",booking_route,204)
-    call(base,"DELETE",route,409)
+    call(base,"DELETE",booking_route,204,token=token)
+    call(base,"DELETE",route,409,token=token)
+    rotated = call(base,"POST","/api/auth/refresh",200,{"refreshToken":session["refreshToken"]})
+    call(base,"POST","/api/auth/refresh",401,{"refreshToken":session["refreshToken"]})
+    call(base,"POST","/api/auth/logout",204,token=rotated["accessToken"])
+    call(base,"GET","/api/auth/me",401,token=token)
+    call(base,"POST","/api/auth/refresh",401,{"refreshToken":rotated["refreshToken"]})
 
 if __name__ == "__main__":
     with server() as (base, db):
         exercise(base, db)
     print("HTTP integration checks passed")
+
 

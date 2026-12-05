@@ -27,6 +27,7 @@ builder.Services.AddHttpClient("currency", client =>
 builder.Services.AddHostedService<NotificationWorker>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.AddBookingSecurity();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -38,20 +39,14 @@ app.Use(async (context, next) =>
         await Results.Problem(statusCode: error.Status, detail: error.Message).ExecuteAsync(context);
     }
 });
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<BookingDb>();
-    await db.Database.MigrateAsync();
-    if (!await db.Accounts.AnyAsync())
-    {
-        db.Accounts.Add(new Account { Email = "demo@localhost.test", DisplayName = "Демонстрація", Role = "admin" });
-        await db.SaveChangesAsync();
-    }
-}
+await Bootstrap.InitializeAsync(app);
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapHealthChecks("/health");
 app.MapControllers();
 await app.RunAsync();
+
 
 

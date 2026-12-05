@@ -40,3 +40,12 @@ Swagger UI доступний на `/swagger`, специфікація на `/s
 `GET /api/rates/USD` викликає Frankfurter v2, час очікування до 4 секунд, кеш 15 хвилин.
 `Currency__BaseUrl` задає адресу провайдера. `ASPNETCORE_ENVIRONMENT` вибирає профіль dev/prod.
 Індекс для запиту доступності та сценарій вимірювання описано в [docs/index.md](docs/index.md).
+
+## Етап 5
+
+`Auth__SigningKey` — Base64 щонайменше 32 випадкових байтів. Реєстрація створює клієнта,
+пароль зберігається через ASP.NET Core PasswordHasher (PBKDF2). Access JWT діє 10 хвилин.
+Refresh токен має фіксований термін сеансу 7 днів, у БД зберігається його SHA-256.
+Оновлення атомарно змінює refresh-токен; вихід відкликає весь сеанс.
+`Bootstrap__AdminEmail` / `Bootstrap__AdminPassword` та
+`Bootstrap__ManagerEmail` / `Bootstrap__ManagerPassword` створюють ролі при першому запуску.

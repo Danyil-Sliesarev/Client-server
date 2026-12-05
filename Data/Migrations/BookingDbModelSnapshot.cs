@@ -85,6 +85,35 @@ namespace Booking.Data.Migrations
                     b.ToTable("Notices");
                 });
 
+            modelBuilder.Entity("Booking.Data.LoginSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RefreshHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("RefreshHash")
+                        .IsUnique();
+
+                    b.ToTable("Sessions");
+                });
+
             modelBuilder.Entity("Booking.Data.Reservation", b =>
                 {
                     b.Property<int>("Id")
@@ -204,6 +233,17 @@ namespace Booking.Data.Migrations
                     b.Navigation("Recipient");
 
                     b.Navigation("Reservation");
+                });
+
+            modelBuilder.Entity("Booking.Data.LoginSession", b =>
+                {
+                    b.HasOne("Booking.Data.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
                 });
 
             modelBuilder.Entity("Booking.Data.Reservation", b =>
