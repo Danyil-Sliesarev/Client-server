@@ -99,10 +99,15 @@ def exercise(base, db):
     assert "/api/bookings" in call(base,"GET","/swagger/v1/swagger.json",200)["paths"]
     start = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1)
     booking = {"resourceId":resource_id,"startsAt":start.isoformat(),"endsAt":(start+dt.timedelta(hours=1)).isoformat()}
-    reservation = call(base,"POST","/api/bookings",201,booking,token=token)
+    client_input = {"email":"client@example.test","password":"testing-client-long-password"}
+    call(base,"POST","/api/auth/register",201,client_input | {"name":"Booking client"})
+    member = call(base,"POST","/api/auth/login",200,client_input)["accessToken"]
+    call(base,"POST","/api/resources",403,resource,token=member)
+    reservation = call(base,"POST","/api/bookings",201,booking,token=member)
     assert reservation["resource"]["id"] == resource_id
-    call(base,"POST","/api/bookings",409,booking,token=token)
+    call(base,"POST","/api/bookings",409,booking,token=member)
     booking_route = f"/api/bookings/{reservation['id']}"
+    call(base,"POST",booking_route+"/confirm",403,token=member)
     call(base,"POST",booking_route+"/confirm",200,token=token)
     with contextlib.closing(sqlite3.connect(db)) as connection:
         assert connection.execute("SELECT Status FROM Reservations WHERE Id=?", (reservation["id"],)).fetchone() == ("confirmed",)
@@ -118,5 +123,6 @@ if __name__ == "__main__":
     with server() as (base, db):
         exercise(base, db)
     print("HTTP integration checks passed")
+
 
 

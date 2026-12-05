@@ -24,15 +24,15 @@ public sealed record RefreshRequest([Required, StringLength(43, MinimumLength = 
 [ApiController, Route("api/auth")]
 public sealed partial class AuthController(AuthService auth) : ControllerBase
 {
-    [HttpPost("register")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth"), HttpPost("register")]
     public async Task<IActionResult> Register(Registration input, CancellationToken ct) =>
         StatusCode(201, await auth.RegisterAsync(input.Email, input.Name, input.Password, ct));
 
-    [HttpPost("login")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth"), HttpPost("login")]
     public Task<TokenPair> Login(Credentials input, CancellationToken ct) =>
         auth.LoginAsync(input.Email, input.Password, ct);
 
-    [HttpPost("refresh")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth"), HttpPost("refresh")]
     public Task<TokenPair> Refresh(RefreshRequest input, CancellationToken ct) =>
         auth.RefreshAsync(input.RefreshToken, ct);
 
@@ -50,3 +50,4 @@ public sealed partial class AuthController(AuthService auth) : ControllerBase
         return account is null ? Unauthorized() : AccountView.From(account);
     }
 }
+

@@ -28,6 +28,8 @@ builder.Services.AddHostedService<NotificationWorker>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.AddBookingSecurity();
+builder.AddHttpSecurity();
+builder.Services.AddSingleton<AvailabilitySignals>();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -40,6 +42,8 @@ app.Use(async (context, next) =>
     }
 });
 await Bootstrap.InitializeAsync(app);
+app.UseRouting();
+app.UseHttpSecurity();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseSwagger();
@@ -47,6 +51,7 @@ app.UseSwaggerUI();
 app.MapHealthChecks("/health");
 app.MapControllers();
 await app.RunAsync();
+
 
 
 

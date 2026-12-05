@@ -21,22 +21,23 @@ public sealed partial class ResourcesController(CatalogService service, Reservat
     public Task<Availability> Availability(int id, [BindRequired] DateOnly day, CancellationToken ct) =>
         reservations.AvailabilityAsync(id, day, ct);
 
-    [Microsoft.AspNetCore.Authorization.Authorize, HttpPost]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "admin,manager"), HttpPost]
     public async Task<ActionResult<ResourceView>> Create(ResourceInput input, CancellationToken ct)
     {
         var value = await service.CreateAsync(input, Actor.From(User), ct);
         return CreatedAtAction(nameof(Get), new { id = value.Id }, value);
     }
 
-    [Microsoft.AspNetCore.Authorization.Authorize, HttpPut("{id:int}")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "admin,manager"), HttpPut("{id:int}")]
     public Task<ResourceView> Update(int id, ResourceInput input, CancellationToken ct) =>
         service.UpdateAsync(id, input, Actor.From(User), ct);
 
-    [Microsoft.AspNetCore.Authorization.Authorize, HttpDelete("{id:int}")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "admin,manager"), HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await service.DeleteAsync(id, Actor.From(User), ct);
         return NoContent();
     }
 }
+
 

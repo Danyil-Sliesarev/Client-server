@@ -29,7 +29,7 @@ public sealed class ReservationRepository(BookingDb db)
     }
 }
 
-public sealed partial class ReservationService(ReservationRepository repository, TimeProvider time)
+public sealed partial class ReservationService(ReservationRepository repository, TimeProvider time, AvailabilitySignals signals)
 {
     public async Task<Page<ReservationView>> ListAsync(Actor actor, int page, int size,
         int? resourceId, string? status, string sort, CancellationToken ct)
@@ -48,8 +48,18 @@ public sealed partial class ReservationService(ReservationRepository repository,
         return new(rows.Select(ReservationView.From).ToArray(), page, size, count);
     }
 
-    private static IQueryable<Reservation> Visible(IQueryable<Reservation> query, Actor actor) => query;
-    private static void CheckVisible(Reservation item, Actor actor) { }
+    private static IQueryable<Reservation> Visible(IQueryable<Reservation> query, Actor actor) => actor.Role switch
+    {
+        "admin" => query,
+        "manager" => query.Where(b => b.Resource.OwnerId == actor.Id),
+        _ => query.Where(b => b.ClientId == actor.Id)
+    };
+
+    private static void CheckVisible(Reservation item, Actor actor)
+    {
+        if (actor.Id != item.ClientId && !actor.CanManage(item.Resource.OwnerId))
+            throw new DomainError(403, "Ви не маєте доступу до цього бронювання.");
+    }
 
     public async Task<ReservationView> GetAsync(int id, Actor actor, CancellationToken ct)
     {
@@ -82,6 +92,7 @@ public sealed partial class ReservationService(ReservationRepository repository,
         Apply(item, input);
         repository.Add(item);
         await repository.SaveAsync(ct);
+        signals.Publish(item.ResourceId);
         return ReservationView.From(item);
     }
 
@@ -90,10 +101,13 @@ public sealed partial class ReservationService(ReservationRepository repository,
         var item = await EditAsync(id, actor, ct);
         if (item.Status != "pending") throw DomainError.Conflict("Змінити можна лише бронювання на розгляді.");
         ValidatePeriod(input);
+        var oldResource = item.ResourceId;
         item.Resource = await repository.ResourceAsync(input.ResourceId, ct)
             ?? throw DomainError.Missing("Ресурс не знайдено.");
         Apply(item, input);
         await repository.SaveAsync(ct);
+        signals.Publish(oldResource);
+        if (item.ResourceId != oldResource) signals.Publish(item.ResourceId);
         return ReservationView.From(item);
     }
 
@@ -118,6 +132,7 @@ public sealed partial class ReservationService(ReservationRepository repository,
         item.Status = "cancelled";
         RecordChange(item, "cancelled");
         await repository.SaveAsync(ct);
+        signals.Publish(item.ResourceId);
     }
 
     partial void RecordChange(Reservation item, string status);
@@ -144,4 +159,5 @@ public sealed partial class ReservationService(ReservationRepository repository,
         item.Note = input.Note?.Trim();
     }
 }
+
 

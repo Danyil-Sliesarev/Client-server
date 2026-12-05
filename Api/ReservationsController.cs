@@ -16,18 +16,18 @@ public sealed class ReservationsController(ReservationService service) : Control
     [HttpGet("{id:int}")]
     public Task<ReservationView> Get(int id, CancellationToken ct) => service.GetAsync(id, Actor.From(User), ct);
 
-    [HttpPost]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "client"), HttpPost]
     public async Task<ActionResult<ReservationView>> Create(ReservationInput input, CancellationToken ct)
     {
         var value = await service.CreateAsync(input, Actor.From(User), ct);
         return CreatedAtAction(nameof(Get), new { id = value.Id }, value);
     }
 
-    [HttpPut("{id:int}")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "client,admin"), HttpPut("{id:int}")]
     public Task<ReservationView> Update(int id, ReservationInput input, CancellationToken ct) =>
         service.UpdateAsync(id, input, Actor.From(User), ct);
 
-    [HttpPost("{id:int}/confirm")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "manager,admin"), HttpPost("{id:int}/confirm")]
     public Task<ReservationView> Confirm(int id, CancellationToken ct) =>
         service.ConfirmAsync(id, Actor.From(User), ct);
 
@@ -38,4 +38,5 @@ public sealed class ReservationsController(ReservationService service) : Control
         return NoContent();
     }
 }
+
 

@@ -7,7 +7,7 @@ namespace Booking.Api;
 
 public sealed partial class ResourcesController
 {
-    [Microsoft.AspNetCore.Authorization.Authorize, HttpPost("{id:int}/photo")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "admin,manager"), HttpPost("{id:int}/photo")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(PhotoStorage.Limit + 8192)]
     [RequestFormLimits(MultipartBodyLengthLimit = PhotoStorage.Limit)]
@@ -31,4 +31,5 @@ public sealed partial class ResourcesController
         return File(photo.Bytes, photo.Type);
     }
 }
+
 

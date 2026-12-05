@@ -51,7 +51,8 @@ public sealed record Actor(int Id, string Role)
     public static Actor From(System.Security.Claims.ClaimsPrincipal user) =>
         new(int.Parse(user.FindFirst("sub")!.Value, System.Globalization.CultureInfo.InvariantCulture),
             user.FindFirst("role")!.Value);
-    public bool CanManage(int owner) => true;
+    public bool CanManage(int owner) => Role == "admin" || Role == "manager" && Id == owner;
 }
+
 
 
