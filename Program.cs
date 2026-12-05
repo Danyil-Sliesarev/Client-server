@@ -13,6 +13,10 @@ builder.Services.AddScoped<ReservationRepository>();
 builder.Services.AddScoped<ReservationService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddControllers();
+builder.Services.AddSwaggerGen(options => options.OperationFilter<SwaggerDescriptions>());
+builder.Services.AddHttpClient("blob", client => client.Timeout = TimeSpan.FromSeconds(8))
+    .RemoveAllLoggers();
+builder.Services.AddScoped<PhotoStorage>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 var app = builder.Build();
@@ -36,6 +40,9 @@ using (var scope = app.Services.CreateScope())
         await db.SaveChangesAsync();
     }
 }
+app.UseSwagger();
+app.UseSwaggerUI();
 app.MapHealthChecks("/health");
 app.MapControllers();
 await app.RunAsync();
+

@@ -6,16 +6,16 @@ namespace Booking.Api;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ResourceInput(
-    [property: Required, StringLength(100, MinimumLength = 2)] string Name,
-    [property: Required, RegularExpression("room|desk|equipment")] string Type,
-    [property: Required, StringLength(1000, MinimumLength = 4)] string Description,
-    [property: Range(0, 10000000)] int HourlyPriceCents);
+    [Required, StringLength(100, MinimumLength = 2)] string Name,
+    [Required, RegularExpression("room|desk|equipment")] string Type,
+    [Required, StringLength(1000, MinimumLength = 4)] string Description,
+    [Range(0, 10000000)] int HourlyPriceCents);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReservationInput(
-    [property: Range(1, int.MaxValue)] int ResourceId,
+    [Range(1, int.MaxValue)] int ResourceId,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt,
-    [property: StringLength(300)] string? Note);
+    [StringLength(300)] string? Note);
 
 public sealed record ResourceView(int Id, string Name, string Type, string Description,
     int HourlyPriceCents, int OwnerId, string OwnerName, string? PhotoUrl)
@@ -52,3 +52,4 @@ public sealed record Actor(int Id, string Role)
     public static Actor From(System.Security.Claims.ClaimsPrincipal user) => new(1, "admin");
     public bool CanManage(int owner) => true;
 }
+
