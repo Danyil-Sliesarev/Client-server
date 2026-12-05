@@ -52,6 +52,39 @@ namespace Booking.Data.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("Booking.Data.BookingNotice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Event")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RecipientId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ReservationId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublishedAt");
+
+                    b.HasIndex("RecipientId");
+
+                    b.HasIndex("ReservationId");
+
+                    b.ToTable("Notices");
+                });
+
             modelBuilder.Entity("Booking.Data.Reservation", b =>
                 {
                     b.Property<int>("Id")
@@ -74,6 +107,7 @@ namespace Booking.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -81,7 +115,8 @@ namespace Booking.Data.Migrations
 
                     b.HasIndex("ClientId");
 
-                    b.HasIndex("ResourceId");
+                    b.HasIndex("ResourceId", "StartsAt")
+                        .HasDatabaseName("IX_Reservations_ResourceId_StartsAt");
 
                     b.ToTable("Reservations");
                 });
@@ -150,6 +185,25 @@ namespace Booking.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("Booking.Data.BookingNotice", b =>
+                {
+                    b.HasOne("Booking.Data.Account", "Recipient")
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Booking.Data.Reservation", "Reservation")
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recipient");
+
+                    b.Navigation("Reservation");
                 });
 
             modelBuilder.Entity("Booking.Data.Reservation", b =>

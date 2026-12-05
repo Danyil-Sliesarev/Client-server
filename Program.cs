@@ -4,8 +4,8 @@ using Booking.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-var database = builder.Configuration.GetConnectionString("Booking") ?? "Data Source=data/booking.db";
-Directory.CreateDirectory("data");
+var database = builder.Configuration.GetConnectionString("Booking") ?? "Data Source=runtime/booking.db";
+Directory.CreateDirectory("runtime");
 builder.Services.AddDbContext<BookingDb>(options => options.UseSqlite(database));
 builder.Services.AddScoped<CatalogRepository>();
 builder.Services.AddScoped<CatalogService>();
@@ -17,6 +17,14 @@ builder.Services.AddSwaggerGen(options => options.OperationFilter<SwaggerDescrip
 builder.Services.AddHttpClient("blob", client => client.Timeout = TimeSpan.FromSeconds(8))
     .RemoveAllLoggers();
 builder.Services.AddScoped<PhotoStorage>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<CurrencyService>();
+builder.Services.AddHttpClient("currency", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Currency:BaseUrl"]!);
+    client.Timeout = TimeSpan.FromSeconds(4);
+});
+builder.Services.AddHostedService<NotificationWorker>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 var app = builder.Build();
@@ -45,4 +53,5 @@ app.UseSwaggerUI();
 app.MapHealthChecks("/health");
 app.MapControllers();
 await app.RunAsync();
+
 

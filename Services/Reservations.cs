@@ -12,10 +12,15 @@ public sealed class ReservationRepository(BookingDb db)
         db.Reservations.Include(b => b.Resource).SingleOrDefaultAsync(b => b.Id == id, ct);
     public Task<Resource?> ResourceAsync(int id, CancellationToken ct) => db.Resources.FindAsync([id], ct).AsTask();
     public void Add(Reservation value) => db.Reservations.Add(value);
+    public void Queue(BookingNotice notice) => db.Notices.Add(notice);
 
     public async Task SaveAsync(CancellationToken ct)
     {
         try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw DomainError.Conflict("Бронювання змінилося. Оновіть сторінку.");
+        }
         catch (DbUpdateException e) when (e.InnerException is SqliteException sql
             && sql.SqliteErrorCode == 19 && sql.Message.Contains("booking_overlap", StringComparison.Ordinal))
         {
@@ -139,3 +144,4 @@ public sealed partial class ReservationService(ReservationRepository repository,
         item.Note = input.Note?.Trim();
     }
 }
+
