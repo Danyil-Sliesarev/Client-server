@@ -13,7 +13,15 @@ builder.Services.AddScoped<ReservationRepository>();
 builder.Services.AddScoped<ReservationService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddControllers();
-builder.Services.AddSwaggerGen(options => options.OperationFilter<SwaggerDescriptions>());
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
+    {
+        Type = Microsoft.OpenApi.SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT"
+    });
+    options.OperationFilter<SwaggerDescriptions>();
+    options.OperationFilter<SwaggerAuth>();
+});
 builder.Services.AddHttpClient("blob", client => client.Timeout = TimeSpan.FromSeconds(8))
     .RemoveAllLoggers();
 builder.Services.AddScoped<PhotoStorage>();
@@ -46,12 +54,10 @@ app.UseRouting();
 app.UseHttpSecurity();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapHealthChecks("/health");
 app.MapControllers();
 await app.RunAsync();
-
-
-
-

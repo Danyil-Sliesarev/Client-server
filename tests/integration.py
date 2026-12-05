@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import ssl
 import sqlite3
 import subprocess
 import tempfile
@@ -28,20 +29,21 @@ def call(base, method, route, expected, body=None, token=None, content="applicat
     data = json.dumps(body).encode() if body is not None and not isinstance(body, bytes) else body
     req = Request(base + route, data=data, method=method, headers=request_headers)
     try:
-        response = urlopen(req, timeout=15)
+        response = urlopen(req, timeout=15, context=ssl._create_unverified_context() if base.startswith("https://127.0.0.1:") else None)
     except HTTPError as error:
         response = error
     with response:
         payload = response.read()
-        assert response.status == expected, (method, route, expected, response.status, payload)
+        assert response.status in (expected if isinstance(expected, tuple) else (expected,)), (method, route, expected, response.status, payload)
         mime = response.headers.get("Content-Type", "")
         return json.loads(payload) if "json" in mime and payload else payload
 
 @contextlib.contextmanager
-def server():
+def server(extra_env=None, tls=False):
     with tempfile.TemporaryDirectory(prefix="booking-test-") as work:
         db = Path(work) / "test.db"
-        base = f"http://127.0.0.1:{free_port()}"
+        scheme = "https" if tls else "http"
+        base = f"{scheme}://127.0.0.1:{free_port()}"
         env = os.environ | {
             "ASPNETCORE_ENVIRONMENT": "Development",
             "ASPNETCORE_URLS": base,
@@ -52,6 +54,7 @@ def server():
             "Storage__Path": str(Path(work) / "photos"),
             "Storage__AzureContainer": "",
         }
+        env.update(extra_env or {})
         log = Path(work) / "server.log"
         with log.open("wb") as stream:
             proc = subprocess.Popen(
@@ -123,6 +126,3 @@ if __name__ == "__main__":
     with server() as (base, db):
         exercise(base, db)
     print("HTTP integration checks passed")
-
-
-

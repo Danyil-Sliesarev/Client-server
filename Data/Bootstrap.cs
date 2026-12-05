@@ -39,8 +39,9 @@ public static class Bootstrap
             var account = await db.Accounts.SingleOrDefaultAsync(a => a.Email == normalized);
             if (account is not null)
             {
-                if (account.Role != role) throw new InvalidOperationException($"Bootstrap address for {prefix} already belongs to another role.");
-                return account;
+                if (account.Role == role) return account;
+                app.Logger.LogWarning("Bootstrap for {Role} skipped because the account already has another role.", role);
+                return null;
             }
             account = new Account { Email = normalized, DisplayName = name, Role = role };
             account.PasswordHash = hasher.HashPassword(account, password);

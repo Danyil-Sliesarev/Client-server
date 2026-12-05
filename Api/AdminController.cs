@@ -26,18 +26,21 @@ public sealed class AdminController(BookingDb db, TimeProvider time) : Controlle
     [HttpPut("{id:int}/role")]
     public async Task<AccountView> Update(int id, RoleInput input, CancellationToken ct)
     {
-        if (id == Actor.From(User).Id) throw DomainError.Invalid("Власну роль змінювати не можна.");
+        var actor = Actor.From(User);
+        if (id == actor.Id) throw DomainError.Invalid("Власну роль змінювати не можна.");
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (!await db.Accounts.AnyAsync(a => a.Id == actor.Id && a.Role == "admin", ct))
+            throw new DomainError(403, "Недостатньо прав.");
         var account = await db.Accounts.FindAsync([id], ct) ?? throw DomainError.Missing("Користувача не знайдено.");
         if (account.Role != input.Role)
         {
             var now = time.GetUtcNow().UtcDateTime;
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
             account.Role = input.Role;
             await db.SaveChangesAsync(ct);
             await db.Sessions.Where(s => s.AccountId == id && s.RevokedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), ct);
-            await tx.CommitAsync(ct);
         }
+        await tx.CommitAsync(ct);
         return AccountView.From(account);
     }
 }
