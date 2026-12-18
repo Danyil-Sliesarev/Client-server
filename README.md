@@ -34,6 +34,16 @@ dotnet run --no-launch-profile --urls http://localhost:5090
 в [docs/security.md](docs/security.md). Зовнішня авторизація потребує власного GitHub OAuth App;
 хмарне зберігання потребує контейнера Azure. Без них працюють звичайний вхід і локальні фото.
 
+## Реальний вхід через GitHub
+
+Зареєструйте OAuth App у GitHub Settings → Developer settings → OAuth Apps.
+Homepage URL: https://localhost:7443. Callback URL: https://localhost:7443/signin-github.
+На Windows запустіть `dotnet dev-certs https --trust`, потім `.\run-github-demo.ps1 -Configure`.
+Введіть Client ID і Client Secret у локальному вікні. Облікові дані зберігаються у
+`runtime/github-oauth.xml` із захистом Windows DPAPI та передаються застосунку через оточення.
+Для повторного запуску достатньо `.\run-github-demo.ps1`. Відкрийте https://localhost:7443
+і скористайтесь входом через GitHub. Скрипт використовує офіційні адреси GitHub.
+
 ## Етапи та перевірки
 
 | Етап | Реалізація | Як перевірити |
